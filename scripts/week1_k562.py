@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import pertpy as pt
+import scanpy as sc
 
 import numpy as np
 
@@ -26,16 +28,11 @@ OUT = Path("data/processed")
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def load_k562():
-    import pertpy as pt
-    import scanpy as sc
-
-    adata = pt.data.replogle_2022_k562_essential()          # downloads once, then cached
-    print(adata)                                             # cells x genes; look at obs columns
-    print(adata.obs["perturbation"].value_counts().head())   # 'control' = non-targeting guides
-    sc.pp.normalize_total(adata, target_sum=1e4)             # counts per 10k: removes depth differences
+def load_k562_normalize():
+    adata = pt.data.replogle_2022_k562_essential()   # downloads once, then cached
+    print(adata)                                     # n_obs x n_var
+    sc.pp.normalize_total(adata)                     # normalization (using median of sum of cells)
     return adata
-
 
 def on_target_ok(adata, kds, lfc, gene_names, max_lfc=-0.5):
     """QC: keep knockdowns where the targeted gene's own expression actually dropped."""
@@ -51,7 +48,7 @@ def pick_genes(lfc, n=2000):
 
 
 def main():
-    adata = load_k562()
+    adata = load_k562_normalize()
     kds, lfc = pseudobulk_lfc(adata.X, adata.obs["perturbation"].values)
     gene_names = np.asarray(adata.var_names)
     keep = on_target_ok(adata, kds, lfc, gene_names)

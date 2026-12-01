@@ -6,3 +6,4 @@ __pycache__/
 reports/*.pdf
 .ruff_cache/
 PLAN.md
+.venv/
