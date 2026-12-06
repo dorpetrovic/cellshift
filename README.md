@@ -43,6 +43,8 @@ make install && make reproduce            # all four modules
 ## Data
 
 Replogle et al. 2022 (K562 essential, RPE1) via pertpy; HepG2 and Jurkat from GEO GSE264667.
+`load_nadig()` downloads the requested GEO `.h5ad` file to `data/raw/` on first use
+(about 5.2 GB for HepG2 or 8.7 GB for Jurkat), then reuses the cached file.
 
 ## License
 

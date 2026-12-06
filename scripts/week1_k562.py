@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import pertpy as pt
-import scanpy as sc
 
 import numpy as np
+import pertpy as pt
+import scanpy as sc
 
 from cellshift import baselines, metrics, splits
 from cellshift.data import pseudobulk_lfc
@@ -38,7 +38,7 @@ def on_target_ok(adata, kds, lfc, gene_names, max_lfc=-0.5):
     """QC: keep knockdowns where the targeted gene's own expression actually dropped."""
     idx = {g: i for i, g in enumerate(gene_names)}
     keep = np.array([k in idx and lfc[j, idx[k]] < max_lfc for j, k in enumerate(kds)])
-    print(f"on-target QC: kept {keep.sum()} of {len(kds)} knockdowns")
+    print(f"Kept {keep.sum()} of {len(kds)} knockdowns genes!")
     return keep
 
 

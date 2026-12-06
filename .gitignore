@@ -7,3 +7,4 @@ reports/*.pdf
 .ruff_cache/
 PLAN.md
 .venv/
+load_data.ipynb

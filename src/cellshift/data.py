@@ -1,10 +1,8 @@
 """Loading the four CRISPRi screens and turning cells into pseudobulk changes.
-
-Heavy dependencies (anndata, scanpy, pertpy) are imported inside functions so the
-core library and its tests stay light.
 """
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +16,8 @@ def pseudobulk_lfc(X, perturbation, control_labels=CONTROL_LABELS, pseudocount =
     X: (n_cells, n_genes) normalized counts of each gene per cell.
     perturbation: per-cell knockdown label.
     Returns (knockdowns, lfc) where lfc is (n_knockdowns, n_genes).
+
+    The pseudocode 0.1 is chosen as the +1 initially one was discarding too many genes.
     """
     perturbation = np.asarray(perturbation, dtype=object)
     is_ctrl = np.isin(perturbation, control_labels)
@@ -39,17 +39,17 @@ def load_replogle(line):
     """
     K562 essential or RPE1 screen via pertpy. Returns an AnnData.
     Choose either K562 cell line or RPE1"""
-    import pertpy as pt  
+    import pertpy as pt
 
     loaders = {"K562": pt.data.replogle_2022_k562_essential, "RPE1": pt.data.replogle_2022_rpe1}
     return loaders[line]()
 
 
 def load_nadig(line: str, cache_dir: str | Path = "data/raw"):
-    """HepG2 or Jurkat screen from GEO GSE264667.
-    line can be hepg2 or jurkat"""
+    """Load a HepG2 or Jurkat screen from GEO GSE264667, downloading it if needed."""
 
     import anndata as ad
+    import requests
     import scanpy as sc
 
     lines = ["hepg2","jurkat"]
@@ -61,12 +61,41 @@ def load_nadig(line: str, cache_dir: str | Path = "data/raw"):
     path = Path(cache_dir) / f"GSE264667_{line}_raw_singlecell_01.h5ad"
 
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found! Download it from GEO GSE264667!")
+        url = (
+            "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE264nnn/"
+                                f"GSE264667/suppl/{path.name}"
+        )
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=f".{path.name}.", suffix=".part", delete=False
+        ) as temp_file:
+            temp_path = Path(temp_file.name)
+
+        try:
+            with requests.get(url, stream=True, timeout=(30, 120)) as response:
+                response.raise_for_status()
+                expected_size = response.headers.get("Content-Length")
+                downloaded_size = 0
+                with temp_path.open("wb") as output:
+                    for chunk in response.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            output.write(chunk)
+                            downloaded_size += len(chunk)
+                if expected_size is not None and downloaded_size != int(expected_size):
+                    raise OSError(
+                        f"Incomplete download for {path}: expected {expected_size} "
+                        f"bytes, received {downloaded_size}"
+                    )
+            temp_path.replace(path)
+        finally:
+            temp_path.unlink(missing_ok=True)
+
     adata = ad.read_h5ad(path)
     adata.obs['perturbation'] = adata.obs['gene']
     adata.var_names = adata.var["gene_name"].astype(str)
     adata.var_names_make_unique()
-    sc.pp.normalize_total(adata)
+    sc.pp.normalize_total(adata,target_sum=1e4)
 
     return adata
 
