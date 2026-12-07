@@ -16,8 +16,9 @@ def fetch_sequences(symbols, timeout: int = 30) -> dict[str, str]:
 
     Genes with no reviewed entry (e.g. non-coding) are left out; log how many.
     """
-    import requests
     import time
+
+    import requests
 
     seqs = {}
     for i,s in enumerate(symbols):

@@ -10,13 +10,13 @@ Tasks
 
 """
 import argparse
-import yaml
-import numpy as np
 import json
-
 from pathlib import Path
-from cellshift.features import fetch_sequences, esm2_embed, random_features
 
+import numpy as np
+import yaml
+
+from cellshift.features import esm2_embed, fetch_sequences, random_features
 
 OUT = Path("data/processed")
 SEQ_FILE = Path("data/raw/uniprot_seq.json")
@@ -37,7 +37,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/default.yaml")
     with open(ap.parse_args().config) as f:
-        cfg = yaml.safe_load(f)
+        yaml.safe_load(f)
 
 
     genes = get_genes(GENS_FILE)
