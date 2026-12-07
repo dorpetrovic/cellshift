@@ -35,6 +35,14 @@ make smoke                                # K562 end to end (downloads data)
 make install && make reproduce            # all four modules
 ```
 
+## Additional data:
+- 1300 common knowckdowns across all 4 cell-lines
+- 1299 were recgonized as legit genes - missing 'PRPF4B'
+- 135 proteins longer than 1022 (will be truncated) prior to embedding by ESM2(longest possible is 1024)
+
+
+
+
 ## Related work
 
 - Yanovsky and Chernomoretz, *When perturbation queries fail: static gene and protein embeddings outperform simulated scFM perturbation responses*, NeurIPS 2026 ICBINB workshop. Within-line results; CellShift extends to cross-line splits and calibrated uncertainty.

@@ -17,15 +17,26 @@ def fetch_sequences(symbols, timeout: int = 30) -> dict[str, str]:
     Genes with no reviewed entry (e.g. non-coding) are left out; log how many.
     """
     import requests
+    import time
 
     seqs = {}
-    for s in symbols:
-        r = requests.get(
-            "https://rest.uniprot.org/uniprotkb/search",
-            params={"query": f"gene_exact:{s} AND organism_id:9606 AND reviewed:true",
-                    "format": "fasta", "size": 1},
-            timeout=timeout,
-        )
+    for i,s in enumerate(symbols):
+        for attempt in range(3):
+            try:
+                r = requests.get(
+                    "https://rest.uniprot.org/uniprotkb/search",
+                    params={"query": f"gene_exact:{s} AND organism_id:9606 AND reviewed:true",
+                            "format": "fasta", "size": 1},
+                    timeout=timeout,
+                )
+                r.raise_for_status()
+                break                             # success: stop retrying
+            except requests.RequestException:
+                time.sleep(5)                     # wait, then try again
+        else:
+            print("gave up on", s)                # 3 failures: skip this gene
+            continue
+
         lines = r.text.strip().splitlines()
         if lines:
             seqs[s] = "".join(lines[1:])
@@ -49,7 +60,7 @@ def esm2_embed(seqs: dict[str, str], model_name: str = "facebook/esm2_t6_8M_UR50
         for g, seq in seqs.items():
             batch = tok(seq[:max_len], return_tensors="pt")
             h = model(**batch).last_hidden_state[0, 1:-1]   # drop start/end tokens
-            out[g] = h.mean(0).numpy()
+            out[g] = h.mean(0).numpy() # averages over the rows, giving one row vector 320 length for each protein
     return out
 
 
